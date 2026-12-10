@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+@layer theme {
+  :root {
+    --font-cairo: "Cairo", sans-serif;
+    --font-amiri: "Amiri", serif;
+    --color-ramadan-cream: #fdfbf7;
+    --color-ramadan-sand: #fff8e7;
+    --color-ramadan-mint: #e6f6f3;
+    --color-ramadan-green: #0f766e;
+    --color-ramadan-deep: #0b4f3f;
+    --color-ramadan-gold: #d4a017;
+  }
+}
+
+body {
+  font-family: "Cairo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #fdfbf7;
+  color: #1e293b;
+  direction: rtl;
+}
+
+.font-cairo {
+  font-family: "Cairo", sans-serif;
+}
+
+.font-amiri {
+  font-family: "Amiri", serif;
+}
+
+.card {
+  background-color: #ffffff;
+  border: 1px solid #d1fae5;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 50px rgba(11, 79, 63, 0.08);
+}
+
+.card-gold {
+  background-color: #ffffff;
+  border: 2px solid #fde68a;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 50px rgba(212, 160, 23, 0.12);
+}
+
+.pattern-bg {
+  background-color: #0b4f3f;
+  background-image: radial-gradient(rgba(212, 160, 23, 0.18) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, #0b4f3f 1.5px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+}
+
+.pattern-sand {
+  background-color: #fdfbf7;
+  background-image: radial-gradient(#d1fae5 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #0f766e;
+  color: #ffffff;
+  font-weight: 800;
+  border-radius: 1rem;
+  padding: 0.75rem 1.5rem;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25);
+  cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #0b4f3f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(15, 118, 110, 0.35);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: #d4a017;
+  color: #0b4f3f;
+  font-weight: 900;
+  border-radius: 1rem;
+  padding: 0.75rem 1.5rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(212, 160, 23, 0.3);
+  cursor: pointer;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background-color: #b8860b;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(212, 160, 23, 0.4);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #475569;
+  font-weight: 800;
+  border-radius: 1rem;
+  padding: 0.75rem 1.25rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: #0f766e;
+  color: #0f766e;
+  background-color: #e6f6f3;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop {
+  animation: pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212, 160, 23, 0.4);
+    border-color: #d4a017;
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(212, 160, 23, 0.15);
+    border-color: #b8860b;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm 6mm;
+  }
+
+  /* Hide non-printable elements, animations, and confetti canvases */
+  .no-print,
+  canvas,
+  .animate-confetti {
+    display: none !important;
+  }
+
+  /* Disable all running CSS animations and transitions to prevent compositor thread locking */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-sizing: border-box !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    direction: rtl !important;
+    font-size: 12px !important;
+  }
+
+  /* Unlock modal containers so pagination calculates smoothly without viewport freeze */
+  .print-modal-container {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .print-modal-content {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-scroll-body {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 2px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Ensure tables and cells fit within page margins without left-side clipping in RTL */
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+  }
+
+  th, td {
+    padding: 4px 3px !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    border-color: #cbd5e1 !important;
+    word-break: break-word !important;
+  }
+
+  /* Eliminate scroll containers that clip horizontal overflow */
+  .overflow-x-auto, .overflow-y-auto, .overflow-hidden {
+    overflow: visible !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .header-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 4px !important;
+  }
+
+  .stats-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 6px !important;
+  }
+
+  .signatures-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 8px !important;
+  }
+
+  #printable-certificate {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  .print-page-break {
+    page-break-after: always;
+  }
+}
