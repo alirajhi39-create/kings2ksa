@@ -1,4 +1,6 @@
-import { sql, init, json, TOPIC_RE } from "./_db.js";
+import { sql, init, json, TOPIC_RE, teacherOk } from "./_db.js";
+
+const SITE_TOPIC = "alaroos-site-config-q7m2";
 
 /** GET /api/events?topics=a,b&since=123  → newest events after id (event log used for sync) */
 export async function GET(req: Request) {
@@ -20,6 +22,7 @@ export async function POST(req: Request) {
   let p: { topic?: string; body?: unknown; rk?: string };
   try { p = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   if (!p.topic || !TOPIC_RE.test(p.topic) || !p.body || typeof p.body !== "object") return json({ error: "bad request" }, 400);
+  if (p.topic === SITE_TOPIC && !teacherOk(req)) return json({ error: "unauthorized" }, 401); // only the teacher changes site settings
   const body = JSON.stringify(p.body);
   if (body.length > 200_000) return json({ error: "too large" }, 413);
   const rk = typeof p.rk === "string" && p.rk.length <= 120 ? p.rk : null;
@@ -33,4 +36,24 @@ export async function POST(req: Request) {
   // light housekeeping: race channels are only needed for a few days
   if (Math.random() < 0.02) await sql`DELETE FROM events WHERE topic LIKE '%-race-%' AND created_at < now() - interval '3 days'`;
   return json({ id: Number(rows[0].id), t: Number(rows[0].t) });
+}
+
+/** DELETE /api/events?ns=<lesson sync namespace>&audioPrefix=<prefix>  (teacher only)
+ *  Erases all saved data of one lesson: progress, roster, competitions, race logs, and its uploaded sounds. */
+export async function DELETE(req: Request) {
+  if (!teacherOk(req)) return json({ error: "unauthorized" }, 401);
+  await init();
+  const u = new URL(req.url);
+  const ns = u.searchParams.get("ns") || "";
+  if (!/^[a-z0-9-]{8,60}$/.test(ns)) return json({ error: "bad request" }, 400);
+  const ev = await sql`DELETE FROM events WHERE topic LIKE ${ns + "-%"} RETURNING id`;
+  const ap = u.searchParams.get("audioPrefix");
+  let audio = 0;
+  if (ap !== null) {
+    const rows = ap
+      ? await sql`DELETE FROM audio WHERE key LIKE ${ap.replace(/[%_]/g, "") + "%"} RETURNING key`
+      : await sql`DELETE FROM audio WHERE key !~ '^[a-z]+:' RETURNING key`;
+    audio = rows.length;
+  }
+  return json({ ok: true, events: ev.length, audio });
 }

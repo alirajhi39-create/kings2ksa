@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { nav, Modal, fmtTime, fmtDate } from "../components/common";
-import { STATIONS, STRATEGIES, TOTAL_POINTS, LESSON, FINAL_QUIZ, PLAN, ACTIVE, lsKey } from "../data";
+import { STATIONS, STRATEGIES, TOTAL_POINTS, LESSON, FINAL_QUIZ, PLAN, ACTIVE, lsKey, lessonUrl, type Lesson } from "../data";
+import { ALL_LESSONS } from "../lessons";
+import { readSiteConfig, loadSiteConfig, saveSiteConfig, type SiteConfig } from "../siteConfig";
 import { PrintSheet, StatBox, th, td } from "../components/PrintSheet";
 import { audioReady, shareAudio, keepAudioShared, onShareStatus, audioFileLimit, type AudioShareStatus } from "../store";
 import { prepareSignature } from "../utils/image";
@@ -222,6 +224,107 @@ function SettingsPanel() {
         <button className="btn-ghost" onClick={() => sfx.test()}>🔔 تجربة الصوت</button>
         {saved && <span className="animate-pop self-center font-black text-emerald-700">✓ تم الحفظ</span>}
       </div>
+    </div>
+  );
+}
+
+/* ======================= LESSON MANAGER (hide / delete lessons on the site) ======================= */
+async function eraseLessonData(l: Lesson, pass: string) {
+  // server (Neon) — progress, roster, competitions, sounds of that lesson
+  let server = "";
+  try {
+    const r = await fetch(`/api/events?ns=${l.syncNs}&audioPrefix=${encodeURIComponent(l.audioPrefix)}`, { method: "DELETE", headers: { "x-teacher-pass": pass } });
+    if (r.ok) { const j = await r.json(); server = ` (قاعدة البيانات: ${j.events} سجل، ${j.audio} صوت)`; }
+  } catch { /* not on Vercel */ }
+  // this device
+  const prefix = l.id === "hajj" ? "hajj-" : `${l.id}-`;
+  Object.keys(localStorage).filter((k) => k.startsWith(prefix)).forEach((k) => localStorage.removeItem(k));
+  try {
+    const { idbAll, idbSet } = await import("../idb");
+    const all = await idbAll();
+    const pre = `audio:${l.audioPrefix}`;
+    for (const k of Object.keys(all)) if (k.startsWith(pre) && (l.audioPrefix || !/^audio:[a-z]+:/.test(k))) await idbSet(k, null);
+  } catch { /* */ }
+  return server;
+}
+
+function LessonManager({ flash }: { flash: (m: string) => void }) {
+  const settings = useStore((s) => s.settings);
+  const [cfg, setCfg] = useState<SiteConfig>(() => readSiteConfig());
+  const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
+  useEffect(() => { loadSiteConfig(4000).then(setCfg); }, []);
+  if (ALL_LESSONS.length < 2) return null;
+
+  const isHidden = (id: string) => cfg.hidden.includes(id);
+  const isDeleted = (id: string) => cfg.deleted.includes(id);
+  const visible = ALL_LESSONS.filter((l) => !isHidden(l.id) && !isDeleted(l.id));
+  const defId = (visible.find((l) => l.id === cfg.default) ?? visible.find((l) => l.id === "hajj") ?? visible[0])?.id;
+
+  const apply = async (next: Omit<SiteConfig, "at">, msg: string) => {
+    if (!ALL_LESSONS.some((l) => !next.hidden.includes(l.id) && !next.deleted.includes(l.id))) { alert("يجب أن يبقى درس واحد ظاهراً على الأقل."); return; }
+    setBusy(true);
+    const ok = await saveSiteConfig(next, settings.password);
+    setBusy(false);
+    if (!ok) { flash("⚠️ تعذّر الحفظ على الخادم — تحقق من الإنترنت أو من TEACHER_PASSWORD"); return; }
+    flash(msg); sfx.correct();
+    // reload so the change applies immediately (and leave a lesson that was just hidden)
+    const nowHiddenSelf = next.hidden.includes(ACTIVE.id) || next.deleted.includes(ACTIVE.id);
+    setTimeout(() => { if (nowHiddenSelf) location.href = `${location.pathname}#/teacher`; else location.reload(); }, 900);
+  };
+  const toggleHide = (l: Lesson) => {
+    const hide = !isHidden(l.id);
+    if (hide && l.id === ACTIVE.id && !confirm("أنت الآن داخل هذا الدرس. إخفاؤه سينقلك إلى الدرس الافتراضي. متابعة؟")) return;
+    apply({ ...cfg, hidden: hide ? [...cfg.hidden, l.id] : cfg.hidden.filter((x) => x !== l.id) }, hide ? `🙈 تم إخفاء درس «${l.meta.plainTitle}» عن الطلاب` : `👁️ أصبح درس «${l.meta.plainTitle}» ظاهراً`);
+  };
+  const remove = async (l: Lesson) => {
+    if (!confirm(`حذف درس «${l.meta.plainTitle}» من الموقع؟\nلن يظهر للطلاب ولا في روابط الدروس (يمكن استعادته لاحقاً).`)) return;
+    const wipe = confirm("هل تريد أيضاً حذف جميع بيانات هذا الدرس نهائياً؟\n(نتائج الطلاب، المسابقات، الأصوات المرفوعة)\n\nموافق = حذف البيانات أيضاً • إلغاء = إبقاء البيانات");
+    let extra = "";
+    if (wipe) { setBusy(true); extra = await eraseLessonData(l, settings.password); setBusy(false); }
+    apply({ ...cfg, hidden: cfg.hidden.filter((x) => x !== l.id), deleted: [...cfg.deleted.filter((x) => x !== l.id), l.id], default: cfg.default === l.id ? undefined : cfg.default }, `🗑️ تم حذف درس «${l.meta.plainTitle}» من الموقع${wipe ? " مع بياناته" + extra : ""}`);
+  };
+  const restore = (l: Lesson) => apply({ ...cfg, deleted: cfg.deleted.filter((x) => x !== l.id), hidden: cfg.hidden.filter((x) => x !== l.id) }, `♻️ تمت استعادة درس «${l.meta.plainTitle}»`);
+  const makeDefault = (l: Lesson) => apply({ ...cfg, default: l.id }, `⭐ أصبح «${l.meta.plainTitle}» الدرس الافتراضي للرابط الرئيسي`);
+
+  const active = ALL_LESSONS.filter((l) => !isDeleted(l.id));
+  const deleted = ALL_LESSONS.filter((l) => isDeleted(l.id));
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-bold text-slate-500">تحكّم في الدروس المنشورة على الموقع. التغيير يُحفظ على الخادم ويطبَّق على جميع الأجهزة. الدرس المخفي لا يظهر في روابط الدروس، ومن يفتح رابطه يُنقل إلى الدرس الافتراضي.</p>
+      {active.map((l) => {
+        const hidden = isHidden(l.id);
+        return (
+          <div key={l.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 p-3 ${hidden ? "border-slate-200 bg-slate-50 opacity-80" : "border-emerald-200 bg-white"}`}>
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-r-mint text-2xl">{l.meta.icon}</span>
+            <div className="min-w-48 flex-1">
+              <p className="font-black text-r-deep">{l.meta.plainTitle} {l.id === ACTIVE.id && <span className="text-xs text-sky-700">(الدرس الحالي)</span>}</p>
+              <p className="text-xs font-bold text-slate-500">{l.meta.subject} • {l.meta.grade} • الدرس {l.meta.lessonNo}</p>
+            </div>
+            <span className={`rounded-full px-3 py-1 text-xs font-black ${hidden ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-800"}`}>{hidden ? "🙈 مخفي" : "👁️ ظاهر"}</span>
+            {defId === l.id && !hidden && <span className="rounded-full bg-r-gold/20 px-3 py-1 text-xs font-black text-r-gold-dark">⭐ الافتراضي</span>}
+            <div className="flex flex-wrap gap-1.5">
+              {!hidden && <a className="btn-ghost px-3 py-1.5 text-xs" href={lessonUrl(l.id)} target="_blank" rel="noreferrer">↗ فتح</a>}
+              {!hidden && defId !== l.id && <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy} onClick={() => makeDefault(l)}>⭐ تعيين افتراضي</button>}
+              <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy} onClick={() => toggleHide(l)}>{hidden ? "👁️ إظهار" : "🙈 إخفاء"}</button>
+              <button className="btn-red px-3 py-1.5 text-xs" disabled={busy} onClick={() => remove(l)}>🗑️ حذف من الموقع</button>
+            </div>
+          </div>
+        );
+      })}
+      {deleted.length > 0 && (
+        <div className="rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/40 p-3">
+          <button className="cursor-pointer text-sm font-black text-rose-700" onClick={() => setShowDeleted(!showDeleted)}>🗑️ الدروس المحذوفة ({deleted.length}) {showDeleted ? "▲" : "▼"}</button>
+          {showDeleted && deleted.map((l) => (
+            <div key={l.id} className="mt-2 flex items-center gap-3 rounded-xl bg-white p-2">
+              <span className="text-xl">{l.meta.icon}</span>
+              <span className="flex-1 text-sm font-black text-slate-600">{l.meta.plainTitle} — {l.meta.grade}</span>
+              <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy} onClick={() => restore(l)}>♻️ استعادة</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-xs font-bold text-slate-400">💡 لنشر درس واحد فقط بشكل نهائي (دون وجود الدرس الآخر في الشيفرة) استخدم النسخة المستقلة للدرس.</p>
     </div>
   );
 }
@@ -731,6 +834,8 @@ function Dashboard() {
           <button className="btn-primary px-4 py-2 text-sm" onClick={addStudent}>➕ إضافة طالب للفصل</button>
         </div>
       </section>
+
+      {ALL_LESSONS.length > 1 && <Collapse title="📚 إدارة الدروس في الموقع (إخفاء / حذف / الدرس الافتراضي)"><LessonManager flash={flash} /></Collapse>}
 
       <Collapse title="⚙️ إعدادات الصوت والمسابقات وبيانات المدرسة والشهادات"><SettingsPanel /></Collapse>
 
