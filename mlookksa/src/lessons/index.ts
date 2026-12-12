@@ -1,9 +1,8 @@
-import hajj from "./hajj";
 import kings from "./kings";
 import type { Lesson } from "./types";
 import { readSiteConfig, visibleIds } from "../siteConfig";
 
-const ALL: Lesson[] = [hajj, kings];
+const ALL: Lesson[] = [kings];
 /** Build-time lock: set VITE_LESSON=kings on Vercel to publish ONLY that lesson. */
 const ONLY = (import.meta.env.VITE_LESSON ?? "").trim();
 /** Every lesson built into this site (used by the teacher's lesson manager). */
@@ -11,7 +10,7 @@ export const ALL_LESSONS: Lesson[] = ONLY ? ALL.filter((l) => l.id === ONLY) : A
 /** Lessons visible to visitors (teacher can hide / delete lessons from the dashboard). */
 export const LESSONS: Lesson[] = (() => { const ids = visibleIds(ALL_LESSONS.map((l) => l.id)); return ALL_LESSONS.filter((l) => ids.includes(l.id)); })();
 /** Lesson opened by the site's main link (no ?lesson=). */
-export const DEFAULT_LESSON: Lesson = (() => { const d = readSiteConfig().default; return LESSONS.find((l) => l.id === d) ?? LESSONS.find((l) => l.id === "hajj") ?? LESSONS[0]; })();
+export const DEFAULT_LESSON: Lesson = (() => { const d = readSiteConfig().default; return LESSONS.find((l) => l.id === d) ?? LESSONS[0]; })();
 
 /** Active lesson: ?lesson=<id> if visible, otherwise the default lesson */
 function pick(): Lesson {

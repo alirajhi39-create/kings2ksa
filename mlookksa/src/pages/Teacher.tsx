@@ -237,7 +237,7 @@ async function eraseLessonData(l: Lesson, pass: string) {
     if (r.ok) { const j = await r.json(); server = ` (قاعدة البيانات: ${j.events} سجل، ${j.audio} صوت)`; }
   } catch { /* not on Vercel */ }
   // this device
-  const prefix = l.id === "hajj" ? "hajj-" : `${l.id}-`;
+  const prefix = `${l.id}-`;
   Object.keys(localStorage).filter((k) => k.startsWith(prefix)).forEach((k) => localStorage.removeItem(k));
   try {
     const { idbAll, idbSet } = await import("../idb");
@@ -259,7 +259,7 @@ function LessonManager({ flash }: { flash: (m: string) => void }) {
   const isHidden = (id: string) => cfg.hidden.includes(id);
   const isDeleted = (id: string) => cfg.deleted.includes(id);
   const visible = ALL_LESSONS.filter((l) => !isHidden(l.id) && !isDeleted(l.id));
-  const defId = (visible.find((l) => l.id === cfg.default) ?? visible.find((l) => l.id === "hajj") ?? visible[0])?.id;
+  const defId = (visible.find((l) => l.id === cfg.default) ?? visible[0])?.id;
 
   const apply = async (next: Omit<SiteConfig, "at">, msg: string) => {
     if (!ALL_LESSONS.some((l) => !next.hidden.includes(l.id) && !next.deleted.includes(l.id))) { alert("يجب أن يبقى درس واحد ظاهراً على الأقل."); return; }

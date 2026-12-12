@@ -504,7 +504,7 @@ export async function makeBackup(includeAudio: boolean): Promise<Backup> {
   await audioReady;
   const { password: _p, ...settings } = state.settings; void _p;
   return {
-    app: "hajj-lesson", lesson: ACTIVE.id, version: 2, exportedAt: new Date().toISOString(),
+    app: "kings-lesson", lesson: ACTIVE.id, version: 2, exportedAt: new Date().toISOString(),
     students: state.students, settings, competitions: state.competitions,
     deleted: state.deleted, deletedAttempts: state.deletedAttempts ?? {},
     ...(includeAudio ? { audio: getAudioMap() } : {}),
@@ -518,7 +518,7 @@ export function parseBackup(text: string): Backup {
   const clean = students.filter((x: Student) => x && typeof x.id === "string" && typeof x.name === "string" && (x.section === "أ" || x.section === "ب"))
     .map((x: Student) => ({ ...x, results: x.results ?? {}, attempts: Number(x.attempts) || 0, current: 0 }));
   if (!clean.length && students.length) throw new Error("صيغة بيانات الطلاب غير صحيحة");
-  return { app: "hajj-lesson", lesson: j.lesson ?? "hajj", version: 2, exportedAt: j.exportedAt ?? "", students: clean, settings: j.settings, competitions: Array.isArray(j.competitions) ? j.competitions : undefined, deleted: j.deleted, deletedAttempts: j.deletedAttempts, audio: j.audio && typeof j.audio === "object" ? j.audio : undefined };
+  return { app: "kings-lesson", lesson: j.lesson ?? "kings", version: 2, exportedAt: j.exportedAt ?? "", students: clean, settings: j.settings, competitions: Array.isArray(j.competitions) ? j.competitions : undefined, deleted: j.deleted, deletedAttempts: j.deletedAttempts, audio: j.audio && typeof j.audio === "object" ? j.audio : undefined };
 }
 
 function mergeStudent(a: Student, b: Student): Student {

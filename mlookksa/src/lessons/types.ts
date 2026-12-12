@@ -20,7 +20,7 @@ export type Block =
 export type Station = StationBase & { images?: Img[] };
 type StationBase =
   | { id: number; icon: string; title: string; points: number; kind: "mcq"; intro?: string; questions: MCQ[] }
-  | { id: number; icon: string; title: string; points: number; kind: "read"; variant?: "meaning" | "evidence" | "virtue" | "ikhlas"; blocks?: Block[]; tts?: string }
+  | { id: number; icon: string; title: string; points: number; kind: "read"; blocks?: Block[]; tts?: string }
   | { id: number; icon: string; title: string; points: number; kind: "order"; prompt: string; fixed?: string; items: string[]; success: string; itemsAyah?: boolean; itemImages?: Record<string, Img> }
   | { id: number; icon: string; title: string; points: number; kind: "fill"; prompt: string; words: string[]; segments: (string | { blank: number; answer: string })[][] }
   | { id: number; icon: string; title: string; points: number; kind: "tf"; prompt: string; statements: { s: string; a: boolean }[] }
